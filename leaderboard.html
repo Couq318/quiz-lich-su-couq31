@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Lịch Sử — Bảng xếp hạng</title>
+  <style>
+    :root{--bg:#071023;--card:#06111b;--accent:#06b6d4;--muted:#94a3b8}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#04111b 0%,#02121a 100%);color:#e6eef6;padding:18px}
+    .wrap{max-width:980px;margin:24px auto;padding:20px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:800}
+    h1{margin:0;font-size:20px}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:8px 12px;border-radius:10px;cursor:pointer}
+    button.primary{background:linear-gradient(90deg,var(--accent),#7c3aed);color:#021219;border:font-weight=700}
+
+    .board{margin-top:18px}
+    .row{display:grid;grid-template-columns:48px 1fr 110px 90px;gap:12px;align-items:center;padding:12px;border-radius:10px}
+    .row.header{font-size:13px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,0.03);}
+    .row.item{margin-top:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));}
+    .rank{font-weight:800;width:40px;text-align:center}
+    .name{font-weight:700}
+    .meta{font-size:13px;color:var(--muted)}
+    .score{font-weight:800;text-align:center}
+    .time{font-size:13px;color:var(--muted);text-align:center}
+
+    .highlight{outline:2px solid rgba(6,182,212,0.12);box-shadow:0 6px 20px rgba(6,182,212,0.04)}
+
+    .empty{padding:24px;text-align:center;color:var(--muted)}
+
+    @media (max-width:720px){
+      .row{grid-template-columns:40px 1fr 80px 70px}
+      .logo{width:44px;height:44px}
+    }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">N3</div>
+        <div>
+          <h1>Leaderboard — Quiz Lịch Sử</h1>
+          <div class="subtitle">Top 50 người chơi — cập nhật realtime</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div id="info" class="subtitle"></div>
+        <button id="backBtn">Quay về</button>
+        <button id="refreshBtn">Làm mới</button>
+      </div>
+    </header>
+
+    <section class="board" aria-live="polite">
+      <div class="row header">
+        <div>Hạng</div>
+        <div>Tên (Lớp)</div>
+        <div>Điểm</div>
+        <div>Thời gian (s)</div>
+      </div>
+
+      <div id="list"></div>
+      <div id="empty" class="empty" style="display:none">Chưa có người chơi nào.</div>
+    </section>
+
+    <footer style="margin-top:14px;color:var(--muted);font-size:13px">
+      Ghi chú: Sắp xếp theo <strong>điểm giảm dần</strong>, nếu bằng điểm thì xem <strong>thời gian nhỏ hơn</strong> để ưu tiên.
+    </footer>
+  </div>
+
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <script>
+    // ====== THAY THÔNG TIN FIREBASE Ở ĐÂY ======
+    const firebaseConfig = {
+      apiKey: "AIzaSyABVsBuVhHP25p8P9fdZd6phqgSwnvNZTM",
+      authDomain: "lich-352d9.firebaseapp.com",
+      databaseURL: "https://lich-352d9-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "lich-352d9",
+      storageBucket: "lich-352d9.firebasestorage.app",
+      messagingSenderId: "172123054878",
+      appId: "1:172123054878:web:a2bb298f4215ba85155f0f",
+      measurementId: "G-YSP2XC5J7D"
+    };
+    // ==========================================
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const info = document.getElementById('info');
+    const backBtn = document.getElementById('backBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    // Lấy userId lưu ở localStorage (nếu có) để highlight
+    const currentUserId = localStorage.getItem('quiz_userId');
+    const currentUserName = localStorage.getItem('quiz_userName');
+
+    backBtn.addEventListener('click', ()=>{
+  // Nếu đã có user thì về quiz, còn không thì về trang đăng nhập (login.html)
+    window.location.href = './login.html';
+});
+
+
+    refreshBtn.addEventListener('click', ()=>{
+      fetchAndRender();
+    });
+
+    // Hàm sắp xếp: điểm giảm dần, nếu bằng thì thời gian tăng dần (thời gian nhỏ hơn tốt hơn)
+    function sortUsersArray(arr){
+      arr.sort((a,b)=>{
+        if (b.score !== a.score) return b.score - a.score; // điểm giảm dần
+        return a.time - b.time; // thời gian nhỏ trước
+      });
+    }
+
+    function formatSeconds(s){
+      if (!s && s !== 0) return '-';
+      return Math.round(s);
+    }
+
+    // Render danh sách users (top 50)
+    function render(users){
+      listEl.innerHTML = '';
+      if (!users.length){ emptyEl.style.display='block'; return }
+      emptyEl.style.display='none';
+
+      users.forEach((u, idx)=>{
+        const row = document.createElement('div');
+        row.className = 'row item' + (u.id === currentUserId ? ' highlight' : '');
+        row.innerHTML = `
+          <div class="rank">${idx+1}</div>
+          <div>
+            <div class="name">${escapeHtml(u.name)}</div>
+            <div class="meta">${u.class || ''} • ${new Date(u.createdAt||0).toLocaleString()}</div>
+          </div>
+          <div class="score">${u.score}</div>
+          <div class="time">${formatSeconds(u.time)}</div>
+        `;
+        listEl.appendChild(row);
+      });
+      info.textContent = `Hiển thị ${users.length} người — ${currentUserName ? 'Bạn: '+currentUserName : ''}`;
+    }
+
+    function escapeHtml(s){
+      if (!s) return '';
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Lấy dữ liệu từ Firebase: dùng .on để realtime
+    let usersCache = {};
+    function attachRealtimeListener(){
+      const ref = db.ref('users');
+      ref.on('value', snap=>{
+        const val = snap.val();
+        usersCache = val || {};
+        fetchAndRender();
+      });
+    }
+
+    function fetchAndRender(){
+      const arr = Object.entries(usersCache).map(([id, data])=>({
+        id, 
+        name: data.name || ('User_'+id.substring(0,5)),
+        class: data.class || '',
+        score: Number(data.score||0),
+        time: Number(data.time||0),
+        createdAt: data.createdAt || 0
+      }));
+
+      // Sắp xếp theo yêu cầu
+      sortUsersArray(arr);
+      const top = arr.slice(0,50);
+      render(top);
+    }
+
+    // Bắt đầu
+    (function init(){
+      try{
+        attachRealtimeListener();
+      }catch(e){
+        console.error(e);
+        listEl.innerHTML = '<div class="empty">Không thể kết nối tới Firebase. Kiểm tra firebaseConfig.</div>';
+      }
+    })();
+  </script>
+  <script>
+  for (let i = 0; i < 40; i++) {
+      let s = document.createElement("div");
+      s.className = "snowflake";
+      s.innerHTML = "❄";
+      s.style.left = Math.random() * window.innerWidth + "px";
+      s.style.animationDuration = (3 + Math.random() * 6) + "s";
+      document.body.appendChild(s);
+  }
+  </script>
+    <script>
+    for (let i = 0; i < 60; i++) {
+        let snow = document.createElement("div");
+        snow.className = "snowflake";
+        snow.innerHTML = Math.random() > 0.7 ? "❅" : "❄";
+        snow.style.left = Math.random() * window.innerWidth + "px";
+        snow.style.fontSize = (10 + Math.random() * 12) + "px";
+        snow.style.animationDuration = (4 + Math.random() * 6) + "s";
+        snow.style.opacity = Math.random();
+        document.body.appendChild(snow);
+    }
+    </script>
+</body>
+</html>

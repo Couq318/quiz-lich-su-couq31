@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Lịch Sử – Giáng Sinh Premium</title>
+
+    <style>
+
+        /* 🌌 BACKGROUND LUNG LINH GIÁNG SINH */
+        body {
+            margin: 0;
+            font-family: Inter, sans-serif;
+            background: linear-gradient(180deg, #320000, #540000);
+            background-image: url('https://i.imgur.com/1FhVY3X.png');
+            background-size: cover;
+            background-attachment: fixed;
+            color: #fff9e8;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* ✨ Glow vàng lung linh */
+        .glow {
+            font-weight: 700;
+            color: #ffe7a1;
+            text-shadow:
+                0 0 8px #ffde7e,
+                0 0 14px #ffb84d,
+                0 0 22px #ff9900;
+        }
+
+        /* 🎄 Container Noel cao cấp */
+        .container {
+            width: 100%;
+            max-width: 820px;
+            padding: 32px;
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+
+            background: rgba(255, 100, 100, 0.18);
+            border: 3px solid rgba(255, 230, 180, 0.55);
+            box-shadow:
+                0 0 20px rgba(255, 150, 90, 0.45),
+                inset 0 0 12px rgba(255, 190, 120, 0.35);
+        }
+
+        /* 🔥 Thanh thông tin */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 22px;
+            font-size: 20px;
+        }
+
+        /* 📝 Câu hỏi */
+        .question-box::before {
+            content: "🎄 ";
+        }
+
+        /* 🟥🟩 Đáp án – Glow + Light Pulse */
+        .choice::before {
+            content: "🎁 ";
+            margin-right: 6px;
+        }
+
+
+        .choice:hover {
+            background: rgba(255, 190, 120, 0.20);
+            border-color: #ffd064;
+            box-shadow: 0 0 16px #ffb84d;
+            transform: scale(1.03);
+        }
+
+        /* ❄️ Nút điều khiển */
+        .actions {
+            margin-top: 28px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        /* ✨ Nút đỏ vàng rực rỡ */
+        button {
+            padding: 14px 24px;
+            font-size: 18px;
+            font-weight: 800;
+            border-radius: 14px;
+            cursor: pointer;
+            border: none;
+        }
+
+        .next-btn {
+            background: linear-gradient(90deg, #ff3b3b, #ff8c3b);
+            color: #fffaf0;
+            box-shadow: 0 0 20px #ff5c3b;
+            transition: 0.25s;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 28px #ff7a3b;
+        }
+
+        .submit-btn {
+            background: rgba(255,255,255,0.15);
+            color: #fff7df;
+            border: 2px solid #ffd379;
+            box-shadow: 0 0 16px #ffc255;
+            transition: 0.25s;
+        }
+
+        .submit-btn:hover {
+            background: rgba(255,240,180,0.25);
+            transform: scale(1.05);
+        }
+
+        /* 🎅 Trang trí Noel 2 bên */
+        .decor-left, .decor-right {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 200px;
+            pointer-events: none;
+            opacity: 0.92;
+        }
+
+        .decor-left { left: 0; }
+        .decor-right { right: 0; }
+
+        /* ❄ Tuyết rơi Premium */
+        @keyframes snow {
+            0% { transform: translateY(-10px); opacity: 1; }
+            100% { transform: translateY(600px); opacity: 0; }
+        }
+
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: white;
+            font-size: 16px;
+            animation: snow linear infinite;
+            pointer-events: none;
+            text-shadow: 0 0 8px #fff;
+        }
+        
+
+    </style>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ❄ Tạo tuyết rơi -->
+    <script>
+        for (let i = 0; i < 45; i++) {
+            let snow = document.createElement("div");
+            snow.className = "snowflake";
+            snow.innerHTML = "❄";
+            snow.style.left = Math.random() * window.innerWidth + "px";
+            snow.style.animationDuration = (3 + Math.random() * 5) + "s";
+            snow.style.opacity = Math.random();
+            document.body.appendChild(snow);
+        }
+    </script>
+
+    <div class="container">
+
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div id="qNumber" class="glow">Câu hỏi: 1 / 20</div>
+            <div id="timer" class="glow">Thời gian: 00:00</div>
+        </div>
+
+        <!-- Câu hỏi -->
+        <div class="question-box glow" id="questionText">
+            Nội dung câu hỏi sẽ hiển thị tại đây.
+        </div>
+
+        <!-- Đáp án -->
+        <div class="choice glow" id="choiceA">
+            <b>A.</b> <span class="text"></span>
+        </div>
+
+        <div class="choice glow" id="choiceB">
+            <b>B.</b> <span class="text"></span>
+        </div>
+
+        <div class="choice glow" id="choiceC">
+            <b>C.</b> <span class="text"></span>
+        </div>
+
+        <div class="choice glow" id="choiceD">
+            <b>D.</b> <span class="text"></span>
+        </div>
+
+
+
+        <!-- Nút -->
+        <div class="actions">
+            <button class="submit-btn" id="submitBtn">Nộp bài</button>
+            <button class="next-btn" id="nextBtn">Câu tiếp ➜</button>
+        </div>
+
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+    <!-- Quiz Logic -->
+    <script src="quiz.js"></script>
+    <script>
+    for (let i = 0; i < 60; i++) {
+        let snow = document.createElement("div");
+        snow.className = "snowflake";
+        snow.innerHTML = Math.random() > 0.7 ? "❅" : "❄";
+        snow.style.left = Math.random() * window.innerWidth + "px";
+        snow.style.fontSize = (10 + Math.random() * 12) + "px";
+        snow.style.animationDuration = (4 + Math.random() * 6) + "s";
+        snow.style.opacity = Math.random();
+        document.body.appendChild(snow);
+    }
+    </script>
+    <div class="progress-wrap">
+        <div id="progressBar"></div>
+    </div>
+
+
+</body>
+</html>
